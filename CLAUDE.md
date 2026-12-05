@@ -40,6 +40,7 @@ verify-claim self-test                                     # pip install verifia
 2. **schema-gate 同步守卫**：改 schema 的字段/枚举/required 必须镜像到 `verify_claim.py` 常量（`SCHEMA_FIELDS` / `*_FIELDS` / `*_REQUIRED` / `TEXT_QUOTE_REQUIRED`），否则自检的漂移守卫失败。
 3. **每改必 commit**；删除用 `trash`，禁 `rm`。
 4. **公开仓一致性须绿**：改文档、版本号或新增文件后跑 `check_public_consistency.py`；它失败即等同 self-test 失败。
+5. **提交署名**：`Co-Authored-By:` 只写实际模型名、不带邮箱（如 `deepseek-flash`）；**不得使用 `@anthropic.com` 邮箱**——GitHub 会把该邮箱解析到 @claude 账号，造成错误归属。
 
 ## 设计边界（动手前必读，都是故意的）
 - **无沙箱**：`verify` 以 subprocess 真实执行 `repro.script`（120s 超时）——只验证你信任的声明；验证来源不受信的声明等于在本机执行其任意代码。
