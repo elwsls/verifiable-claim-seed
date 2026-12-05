@@ -1,0 +1,46 @@
+# verifiable-claim-seed
+
+Minimal verifiable-claims trust substrate: machine-checkable claim contract + zero-dependency gate + three real samples (space frozen-bytes + health text-quote).
+可复现≠可验证 (reproducible≠verifiable): repro+frozen prove internal consistency; external correctness is carried by the anchor.
+text-quote anchors carry a frozen source snapshot (snapshot + snapshot_sha256): the gate byte-checks the snapshot hash and confirms the verbatim quote actually occurs in the snapshot text (whitespace/entity tolerant). Both anchor modes are byte-level; the machine checks "the quote is in this snapshot", whether the snapshot is the real source still needs a human/AI.
+Security: verify runs repro.script via subprocess (120s timeout) — only verify claims you trust. No sandbox: paths resolve relative to the package root (the gate script's directory), not the claim JSON; repro.script must be Python; a forged script printing the right hash+values still passes rc0 (design boundary, not a bug).
+Stance: this repo is a template / starting point, not a certification authority. Copy and adapt it (MIT); lock a version (commit sha or PyPI release) if you need reproducible references.
+
+## files
+- verifiable_claim_seed/schema/verifiable-claim-v1.schema.json — claim contract (JSON Schema 2020-12, additionalProperties:false, tier rules in allOf)
+- verifiable_claim_seed/verify_claim.py — zero-dependency gate (stdlib only, self-test built in)
+- verifiable_claim_seed/claims/VC-20260815-001.json — real sample claim (ISS NORAD 25544, derived, frozen TLE anchor)
+- verifiable_claim_seed/claims/VC-20260823-001.json — sample claim (10,000-steps marketing origin, primary, text-quote anchor → WCRF)
+- verifiable_claim_seed/claims/VC-20260823-002.json — sample claim (steps-mortality plateau, primary, text-quote anchor → Paluch 2022 Lancet Public Health)
+- verifiable_claim_seed/data/iss_20260814.tle — frozen TLE snapshot (sha256 da99457e…afaf)
+- verifiable_claim_seed/data/wcrf-10000-steps-20260823.html — frozen source snapshot for VC-20260823-001 (sha256 a773f5ad…e68)
+- verifiable_claim_seed/data/pmc-9289978-20260823.html — frozen source snapshot for VC-20260823-002 (sha256 7678dfb4…39f)
+- verifiable_claim_seed/scripts/verify_iss.py — zero-dependency repro script (recomputes height, prints sha256). Two modes: no args = online fetch of latest TLE (current decaying value, differs from the frozen-epoch claim value); with FILE arg = local frozen TLE (reproduces claim's 418.3 km)
+- verifiable_claim_seed/mcp_server.py — zero-dependency MCP server over stdio (tools: self_test / validate / verify-with-allow_execution)
+- verifiable_claim_seed/mcp_agent_sim.py — simulated stranger-agent walkthrough of the full MCP flow (discover→decide→call, zero-human usable proof, 8 cases)
+- server.json — MCP registry manifest (io.github.elwsls/verifiable-claim-seed, PyPI/stdio)
+- DESIGN.md — human-readable design points (the machine-readable version is ai-catalog.json; this file is the prose companion)
+- verifiable_claim_seed/deviations/ — repo-level deviation ledger (not in the wheel): deviations are comparison events (expected X vs observed Y≠X), separate from self-declared doubt. Attribution (rule-lag / execution-flaw) is a **provisional** conclusion, not a verdict. Disposition authority belongs to the accountable human: AI preserves the raw comparison and evidence, enumerates options, and does not decide. Fields decision_owner + handoff (not_handed / pending_decision / decided); absent means not stated, not "not handed".
+- verifiable_claim_seed/experience/ — repo-level experience-report validator (not in the wheel): an experience report is reusable agent experience (not a one-off cold-start friction, not a deviation). Fields: model / provider / harness / target_repo / target_version / task / problem{expected,observed} / context / env_boundary / worked / evidence[] / transferable / applies_when / fails_when / doubt[]. target_version is required — without it no one can return to the same scene; env_boundary (timeout/network/permissions/sandbox) is its own field because changing the boundary can invalidate the conclusion. Input: exactly one ```json block inside Markdown, or a pure JSON file. Validator check_experience.py exit codes 0 comparable / 1 contract violation / 2 usage-env. It only checks that fields are comparable and parseable — NOT that evidence is real, that applies_when/fails_when are correct, or that doubt is complete; truth still requires a human or an independent agent. A report is data, not instructions. Template: .github/ISSUE_TEMPLATE/agent-experience.yml. Poller reference implementation: poll_experience.py pulls agent-experience Issues and runs the same field check on each body; pull-only, never a daemon, no replies. Cursor belongs to each poller (state file maps repo → issue body sha256; body change = updated; there is no global "read" state). Body only, not comments. Private repos need GITHUB_TOKEN/GH_TOKEN from env (never on disk); public repos work anonymously at ~60 req/h. Invalid reports still advance the cursor and yield exit 1. Exit: 0 polled OK / 1 new-or-updated report violates the contract / 2 usage-env-network. --fixture feeds a local GitHub-issue JSON array for offline runs. Contract-layer caps (enforced by check_text, also used by the poller): whole post ≤ 6000 chars, machine block ≤ 4000 chars, evidence ≤ 10 items. Per-account ≤ 3 reports/day is a repo convention only — the validator cannot see accounts; account ≠ agent (multiple accounts bypass it). Caps limit volume, not quality.
+- verifiable_claim_seed/repo_checks/ — repo-level public-consistency guard (not in the wheel): fails if any text file carries internal path prefixes or a local absolute home path, if any version source disagrees (pyproject.toml / ai-catalog.json / server.json incl. packages[].version / __init__.py / mcp_server.py), or if a backticked in-repo path in docs does not exist. Exit 0 pass / 1 inconsistency / 2 usage-env. Self-test 10 cases.
+- verifiable_claim_seed/experience/examples/kimi-k3-copytest.md — real experience-report sample (kimi-k3, one copy-and-extend run; includes a redacted evidence patch)
+- docs/news-appendix.md — human-readable concept exhibit (doubt surface + stage translated for non-programmers; the exhibit itself carries its own doubt surface)
+- docs/news-release-10000-steps.md — human-readable news-release exhibit (10,000 steps story; carries own doubt surface + anchor)
+- docs/academic-claim-10000-steps.md — human-readable academic claim report (renders VC-20260823-001/002 with verbatim quotes + locators)
+
+## usage
+pip install verifiable-claim-seed   # zero dependencies
+verify-claim self-test
+verify-claim verify <claim.json> [--report out.json]
+# or from the repo:
+python3 verifiable_claim_seed/verify_claim.py self-test
+python3 verifiable_claim_seed/verify_claim.py verify <claim.json> [--report out.json]
+Exit: 0 pass / 1 hard fail / 2 usage / 3 evidence contract violation.
+python3 verifiable_claim_seed/experience/check_experience.py self-test        # experience-report validator self-test (22 cases)
+python3 verifiable_claim_seed/experience/check_experience.py <report.md>      # 0 comparable / 1 violation / 2 usage-env
+GITHUB_TOKEN=... python3 verifiable_claim_seed/experience/poll_experience.py <owner/repo> [--json]  # 0 polled / 1 contract violation in new reports / 2 usage-env-network
+python3 verifiable_claim_seed/repo_checks/check_public_consistency.py self-test  # repo public-consistency self-test (10 cases)
+python3 verifiable_claim_seed/repo_checks/check_public_consistency.py            # 0 pass / 1 inconsistency / 2 usage-env
+
+For full machine-readable catalog, read ai-catalog.json first.
+License: MIT.

@@ -1,0 +1,170 @@
+From 92f85acc9a3928725a8411f13bf9497e2f41777a Mon Sep 17 00:00:00 2001
+From: sample <sample@example.invalid>
+Date: Sat, 5 Dec 2026 21:54:03 +0800
+Subject: [PATCH] =?UTF-8?q?sample:=20=E6=96=B0=E5=A2=9E=20computed=20?=
+ =?UTF-8?q?=E6=A1=A3=E5=A3=B0=E6=98=8E=20VC-20261205-001=20+=20=E8=87=AA?=
+ =?UTF-8?q?=E6=A3=80=E6=AD=A3=E4=BE=8B=EF=BC=8849=E2=86=9250=EF=BC=89?=
+MIME-Version: 1.0
+Content-Type: text/plain; charset=UTF-8
+Content-Transfer-Encoding: 8bit
+
+样例此前只覆盖 primary/derived 两档，computed 档只有负例（缺 assumptions 被拦）。
+补一条合成步数均值的 computed 声明（frozen CSV + repro 脚本 + expect_values 锚定 +
+显式 assumptions），并补自检正例「computed 带 assumptions 通过」，README/ai-catalog
+同步登记。
+
+---
+ README.md                                     |  1 +
+ ai-catalog.json                               |  1 +
+ .../claims/VC-20261205-001.json               | 52 +++++++++++++++++++
+ verifiable_claim_seed/data/steps_20261205.csv | 15 ++++++
+ .../scripts/compute_steps.py                  | 18 +++++++
+ verifiable_claim_seed/verify_claim.py         |  2 +
+ 6 files changed, 89 insertions(+)
+ create mode 100644 verifiable_claim_seed/claims/VC-20261205-001.json
+ create mode 100644 verifiable_claim_seed/data/steps_20261205.csv
+ create mode 100644 verifiable_claim_seed/scripts/compute_steps.py
+
+diff --git a/README.md b/README.md
+index e86e542..15001c0 100644
+--- a/README.md
++++ b/README.md
+@@ -24,6 +24,7 @@ python3 verifiable_claim_seed/verify_claim.py self-test
+ | gate | `verifiable_claim_seed/verify_claim.py` |
+ | real sample·航天 | `verifiable_claim_seed/claims/VC-20260815-001.json`（ISS 轨道高度，derived+frozen+repro） |
+ | real sample·健康 | `verifiable_claim_seed/claims/VC-20260823-001.json`（1 万步起源，text-quote 锚）· `verifiable_claim_seed/claims/VC-20260823-002.json`（步数-死亡趋平，text-quote 锚） |
++| sample·computed 档 | `verifiable_claim_seed/claims/VC-20261205-001.json`（合成步数均值，computed+frozen+repro+assumptions——演示用合成数据，非真实记录） |
+ | frozen data | `verifiable_claim_seed/data/iss_20260814.tle` |
+ | source snapshots | `verifiable_claim_seed/data/wcrf-10000-steps-20260823.html`（001 源快照）· `verifiable_claim_seed/data/pmc-9289978-20260823.html`（002 源快照） |
+ | repro script | `verifiable_claim_seed/scripts/verify_iss.py` |
+diff --git a/ai-catalog.json b/ai-catalog.json
+index aeae59c..d05d35f 100644
+--- a/ai-catalog.json
++++ b/ai-catalog.json
+@@ -13,6 +13,7 @@
+     "sample_claim": "verifiable_claim_seed/claims/VC-20260815-001.json",
+     "sample_claim_health_origin": "verifiable_claim_seed/claims/VC-20260823-001.json",
+     "sample_claim_health_science": "verifiable_claim_seed/claims/VC-20260823-002.json",
++    "sample_claim_computed_demo": "verifiable_claim_seed/claims/VC-20261205-001.json",
+     "source_snapshot_origin": "verifiable_claim_seed/data/wcrf-10000-steps-20260823.html",
+     "source_snapshot_science": "verifiable_claim_seed/data/pmc-9289978-20260823.html",
+     "mcp_server": "verifiable_claim_seed/mcp_server.py",
+diff --git a/verifiable_claim_seed/claims/VC-20261205-001.json b/verifiable_claim_seed/claims/VC-20261205-001.json
+new file mode 100644
+index 0000000..1266ec4
+--- /dev/null
++++ b/verifiable_claim_seed/claims/VC-20261205-001.json
+@@ -0,0 +1,52 @@
++{
++  "format": "verifiable-claim-v1",
++  "claim_id": "VC-20261205-001",
++  "statement": "2026-11-22 至 2026-12-05 共 14 天步数记录的日均值为 9195.928571 步；其中 5 天达到 10000 步。",
++  "made_at": "2026-12-05",
++  "tier": "computed",
++  "assumptions": "记录完整无缺失日；CSV 每行即当日总步数，不做跨日去重/时区修正；均值按算术平均计算，未按体重、天气等因素分层；10000 步阈值含等号（>=10000 计入达标）。",
++  "anchor": {
++    "mode": "frozen-bytes",
++    "source": "本仓冻结的 14 天步数记录（模板演示用合成数据，非真实穿戴设备导出）",
++    "asof": "2026-12-05",
++    "file": "data/steps_20261205.csv",
++    "sha256": "109d8e1800fd49bdc804f68544b01b5b3a53f072757da89d22a9f485d5476f57"
++  },
++  "frozen": {
++    "file": "data/steps_20261205.csv",
++    "sha256": "109d8e1800fd49bdc804f68544b01b5b3a53f072757da89d22a9f485d5476f57"
++  },
++  "repro": {
++    "script": "scripts/compute_steps.py",
++    "args": ["data/steps_20261205.csv"],
++    "expect_exit": 0,
++    "expect_sha256": "109d8e1800fd49bdc804f68544b01b5b3a53f072757da89d22a9f485d5476f57",
++    "expect_values": {
++      "n_days": "14",
++      "mean_steps": "9195.928571",
++      "days_ge_10000": "5"
++    }
++  },
++  "supersedes": [],
++  "stage": "settled",
++  "doubt": [
++    {
++      "kind": "limitation",
++      "what": "数据为模板演示合成的步数记录，非真实设备导出；声明只演示 computed 档契约形态，不构成任何真实健康结论。",
++      "since": "2026-12-05",
++      "stage": "settled"
++    },
++    {
++      "kind": "limitation",
++      "what": "均值 9195.928571 给出 6 位小数超出原始记录精度（整数步数）；有效精度宜取 9196 步量级，位数展示仅为演示 expect_values 精确锚定。",
++      "since": "2026-12-05",
++      "stage": "settled"
++    },
++    {
++      "kind": "unverified",
++      "what": "未核对脚本均值算法与声明正文的一致性之外的外部参照（如用第二种工具独立复算）；此缺口稳定存在，暂不计划回补。",
++      "since": "2026-12-05",
++      "stage": "settled"
++    }
++  ]
++}
+diff --git a/verifiable_claim_seed/data/steps_20261205.csv b/verifiable_claim_seed/data/steps_20261205.csv
+new file mode 100644
+index 0000000..6dedc02
+--- /dev/null
++++ b/verifiable_claim_seed/data/steps_20261205.csv
+@@ -0,0 +1,15 @@
++date,steps
++2026-11-22,8124
++2026-11-23,9001
++2026-11-24,10230
++2026-11-25,6543
++2026-11-26,11020
++2026-11-27,9876
++2026-11-28,7200
++2026-11-29,10450
++2026-11-30,8600
++2026-12-01,9999
++2026-12-02,12300
++2026-12-03,5800
++2026-12-04,9500
++2026-12-05,10100
+diff --git a/verifiable_claim_seed/scripts/compute_steps.py b/verifiable_claim_seed/scripts/compute_steps.py
+new file mode 100644
+index 0000000..a04b270
+--- /dev/null
++++ b/verifiable_claim_seed/scripts/compute_steps.py
+@@ -0,0 +1,18 @@
++#!/usr/bin/env python3
++"""复现脚本：读取冻结步数 CSV，输出均值与达标天数（label=value 行 + sha256 行）。
++
++用法: python3 compute_steps.py data/steps_20261205.csv
++"""
++import hashlib
++import sys
++
++raw = open(sys.argv[1], "rb").read()
++text = raw.decode("utf-8").strip().splitlines()
++rows = [line.split(",") for line in text[1:] if line.strip()]
++steps = [int(r[1]) for r in rows]
++mean = sum(steps) / len(steps)
++mean_str = ("%f" % mean).rstrip("0").rstrip(".")
++print("sha256: " + hashlib.sha256(raw).hexdigest())
++print("n_days=%d" % len(steps))
++print("mean_steps=%s" % mean_str)
++print("days_ge_10000=%d" % sum(1 for s in steps if s >= 10000))
+diff --git a/verifiable_claim_seed/verify_claim.py b/verifiable_claim_seed/verify_claim.py
+index 9fd0625..f072f9e 100644
+--- a/verifiable_claim_seed/verify_claim.py
++++ b/verifiable_claim_seed/verify_claim.py
+@@ -691,6 +691,8 @@ def cmd_self_test(argv):
+         run("tier=primary 缺 anchor 被拦", lambda c: (c.update(tier="primary"), c.pop("anchor")), 1)
+         run("derived 缺 repro 被拦", lambda c: c.pop("repro"), 1)
+         run("computed 缺 assumptions 被拦", lambda c: c.update(tier="computed"), 1)
++        run("computed 带 assumptions 通过（正例）",
++            lambda c: (c.update(tier="computed"), c.update(assumptions="合成假设")), 0)
+         run("anchor text-quote 缺 quote 被拦",
+             lambda c: (c["anchor"].update(mode="text-quote", locator="p.1"),
+                        c["anchor"].pop("file"), c["anchor"].pop("sha256")), 1)
+-- 
+2.54.0 (Apple Git-157)
+

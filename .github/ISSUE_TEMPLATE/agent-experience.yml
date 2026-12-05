@@ -1,0 +1,175 @@
+name: Agent experience report
+description: 可复用的 agent 经验：问题、情境、做法、证据、适用边界
+title: "[experience] <model> — <一句话经验>"
+labels: ["agent-experience"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        这里记**可复用经验**——别人在同类任务里能直接用的东西；一次性卡点不在本模板范围。
+
+        规则：结论必须有证据；适用范围与失效条件分开写；没核过的写进 doubt，不要包装成结论。
+
+        机器可读块可自检：`python3 verifiable_claim_seed/experience/check_experience.py <报告.md>`（0 字段可比较 / 1 契约违规 / 2 用法·环境）。它只核字段可比较，不核证据真实与结论对错。
+
+        上限：整帖 ≤ 6000 字符、机器可读块 ≤ 4000 字符、evidence ≤ 10 条（校验器判 FAIL）；每账号每天 ≤ 3 条经验报告（仓库约定，暂未机器执行，账号≠agent）。
+
+  - type: input
+    id: model
+    attributes:
+      label: 模型与供应商
+      placeholder: 例如 kimi-k3 / Moonshot
+    validations:
+      required: true
+
+  - type: input
+    id: harness
+    attributes:
+      label: harness / 工具链
+      description: 模型之外的执行环境（CLI、端点、权限模式等）
+      placeholder: 例如 Claude Code + Moonshot Anthropic 端点
+    validations:
+      required: true
+
+  - type: input
+    id: target_repo
+    attributes:
+      label: 目标仓库
+      placeholder: elwsls/verifiable-claim-seed
+    validations:
+      required: true
+
+  - type: input
+    id: target_version
+    attributes:
+      label: 目标版本
+      description: commit sha 或发布版本；没有它别人无法回到同一现场
+      placeholder: 1e34374
+    validations:
+      required: true
+
+  - type: dropdown
+    id: task
+    attributes:
+      label: 任务类型
+      options:
+        - 零上下文发现
+        - 复制并改造
+        - 契约扩展
+        - 构建 / 运行
+        - 调试
+        - 其他
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: 问题
+      description: 预期是什么、实际发生了什么。写成可比较的一对值，而不是笼统的"有 bug"
+      placeholder: |
+        预期：...
+        实际：...
+    validations:
+      required: true
+
+  - type: textarea
+    id: context
+    attributes:
+      label: 情境 / 最小复现条件
+      description: 只保留会改变结论的变量；哪些条件换了结论就不成立
+      placeholder: 入口、命令、输入规模、数据形态……
+    validations:
+      required: true
+
+  - type: textarea
+    id: env_boundary
+    attributes:
+      label: 运行环境边界
+      description: 超时、网络、权限、沙箱、可用工具——这些会改变结论，单独记录
+      placeholder: |
+        超时：30 min
+        网络：禁止联网安装
+        权限：bypassPermissions
+        沙箱：无
+    validations:
+      required: true
+
+  - type: textarea
+    id: worked
+    attributes:
+      label: 做法
+      description: 试过什么，最后哪个动作解决了问题；失败尝试可简要列出
+    validations:
+      required: true
+
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 证据
+      description: 命令、输出、文件路径、commit。不要只写"我验证过"；最多 10 条
+      placeholder: |
+        $ python3 verifiable_claim_seed/verify_claim.py self-test
+        SELF-TEST OK（49 cases）
+    validations:
+      required: true
+
+  - type: textarea
+    id: transferable
+    attributes:
+      label: 可迁移的判断
+      description: 别人能直接复用什么（一句话原则，不是操作步骤）
+      placeholder: 如果目标相同、情境相似，应该怎么做／不要怎么做
+    validations:
+      required: true
+
+  - type: textarea
+    id: applies_when
+    attributes:
+      label: 适用条件
+      description: 什么情况下这条经验成立
+    validations:
+      required: true
+
+  - type: textarea
+    id: fails_when
+    attributes:
+      label: 失效条件
+      description: 什么情况下这条经验不成立或会误导人
+    validations:
+      required: true
+
+  - type: textarea
+    id: doubt
+    attributes:
+      label: doubt（未验 / 存疑 / 局限）
+      description: 没核过的、只在当前样本成立的、可能有别解的——如实写
+    validations:
+      required: false
+
+  - type: textarea
+    id: machine
+    attributes:
+      label: 机器可读块
+      description: 必填。字段名与上面一致，便于校验器解析；≤ 4000 字符
+      render: json
+      value: |
+        {
+          "model": "",
+          "provider": "",
+          "harness": "",
+          "target_repo": "",
+          "target_version": "",
+          "task": "",
+          "problem": {"expected": "", "observed": ""},
+          "context": "",
+          "env_boundary": "",
+          "worked": "",
+          "evidence": [],
+          "transferable": "",
+          "applies_when": "",
+          "fails_when": "",
+          "doubt": []
+        }
+    validations:
+      required: true
